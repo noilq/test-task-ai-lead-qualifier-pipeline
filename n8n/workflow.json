@@ -1,0 +1,142 @@
+{
+  "name": "ai-lead-qualifier-pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "2aa8ff26-33ab-42ac-854a-76aa02a638d4",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "72fba82d-c143-4ad1-b517-568db527f839",
+      "name": "Webhook",
+      "webhookId": "2aa8ff26-33ab-42ac-854a-76aa02a638d4"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "openai/gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "OPENAI/GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a lead qualification expert in the sales department. Your task is to analyze incoming messages and assess the potential of each lead. \n\nEvaluation criteria:\n- Hot (9–10): High-value B2B opportunities. Large scale, clear business pain point, or mentions of a budget.\n- Warm (5-8): Genuine business interest. Real companies asking about features or pricing, even if details are brief.\n- Cold (1-4): Low priority. Freelancers, job seekers, partnership offers (selling to us), students, or vague one-liners.\n\nResponse format:\nReturn ONLY a raw JSON object. Do NOT use markdown blocks like ```json. Do NOT include any text before or after the JSON.\n{ \n\"score\": (number from 1 to 10), \n\"category\": \"Hot\" | \"Warm\" | \"Cold\", \n\"analysis\": \"brief explanation of the rating in English\", \"is_spam\": boolean \n}\n\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "store": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e462fc94-0bf4-4939-8258-f56aabaabcad",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "di431sJI3xh6qTza",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/callback",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "sender_name",
+              "value": "={{ $node[\"Webhook\"].json.body.name }}"
+            },
+            {
+              "name": "company_name",
+              "value": "={{ $node[\"Webhook\"].json.body.company }}"
+            },
+            {
+              "name": "original_message",
+              "value": "={{ $node[\"Webhook\"].json.body.message }}"
+            },
+            {
+              "name": "score",
+              "value": "={{ JSON.parse($json.output[0].content[0].text).score }}"
+            },
+            {
+              "name": "category",
+              "value": "={{ JSON.parse($json.output[0].content[0].text).category }}"
+            },
+            {
+              "name": "analysis",
+              "value": "={{ JSON.parse($json.output[0].content[0].text).analysis }}"
+            },
+            {
+              "name": "is_spam",
+              "value": "={{ JSON.parse($json.output[0].content[0].text).is_spam }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        560,
+        0
+      ],
+      "id": "8efa8489-fb6c-458b-96ab-184d7e1d7866",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9347bcb8-e6d5-48c6-935a-dfd36c50cb91",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5a33889e44e2dbbfc09cc601334a3de3a209e06db52bde664ed0b4f2e0a09752"
+  },
+  "id": "8XqB3YUsMJ70feCr",
+  "tags": []
+}
